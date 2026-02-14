@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Factory AI Query Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --accent: #22d3ee;
+      --accent-2: #a855f7;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --border: #1f2937;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Manrope', 'Segoe UI', Tahoma, sans-serif;
+      background: radial-gradient(circle at 20% 20%, rgba(34,211,238,0.08), transparent 35%),
+                  radial-gradient(circle at 80% 0%, rgba(168,85,247,0.12), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 32px 24px 16px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+    }
+    .tag {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: #0b1021;
+      font-weight: 700;
+    }
+    main {
+      padding: 0 24px 32px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.35);
+    }
+    label { display: block; margin-bottom: 8px; color: var(--muted); font-weight: 600; }
+    textarea {
+      width: 100%;
+      background: #0b1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      resize: vertical;
+      min-height: 120px;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    button {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b1021;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.2s ease;
+    }
+    button:active { transform: translateY(1px); }
+    button:hover { box-shadow: 0 8px 24px rgba(34,211,238,0.25); }
+    .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 12px; flex-wrap: wrap; }
+    .hint { color: var(--muted); font-size: 13px; }
+    pre {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .status { font-size: 14px; color: var(--muted); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    th {
+      background: #0b1220;
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 2px solid var(--accent);
+      color: var(--accent);
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    tr:hover td {
+      background: #0b1220;
+    }
+    .metadata {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    .metadata summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--accent);
+      user-select: none;
+    }
+    .metadata summary:hover {
+      color: var(--accent-2);
+    }
+    .metadata pre {
+      margin: 8px 0 0;
+      padding: 8px;
+      font-size: 12px;
+    }
+    .empty {
+      text-align: center;
+      padding: 24px;
+      color: var(--muted);
+    }
+    .result-count {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .view-toggle {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .view-toggle button {
+      padding: 8px 16px;
+      font-size: 13px;
+      background: #0b1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .view-toggle button.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b1021;
+      border-color: var(--accent);
+    }
+    .chart-container {
+      position: relative;
+      height: 400px;
+      margin-top: 16px;
+      display: none;
+    }
+    .chart-container.active {
+      display: block;
+    }
+    .table-container {
+      display: block;
+    }
+    .table-container.hidden {
+      display: none;
+    }
+    .interpretation {
+      background: linear-gradient(135deg, rgba(34,211,238,0.15), rgba(168,85,247,0.15));
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .interpretation-icon {
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    .interpretation-text {
+      flex: 1;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .quality-badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .quality-badge.balanced {
+      background: rgba(34, 197, 94, 0.2);
+      color: #22c55e;
+      border: 1px solid #22c55e;
+    }
+    .quality-badge.too_vague {
+      background: rgba(251, 191, 36, 0.2);
+      color: #fbbf24;
+      border: 1px solid #fbbf24;
+    }
+    .quality-badge.too_specific {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+      border: 1px solid #ef4444;
+    }
+    .suggestions {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .suggestions h4 {
+      margin: 0 0 12px 0;
+      font-size: 14px;
+      color: var(--accent-2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .suggestion-group {
+      margin-bottom: 16px;
+    }
+    .suggestion-group:last-child {
+      margin-bottom: 0;
+    }
+    .suggestion-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .suggestion-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .suggestion-chip {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .suggestion-chip:hover {
+      border-color: var(--accent);
+      background: rgba(34,211,238,0.1);
+      transform: translateY(-1px);
+    }
+    .suggestion-chip::before {
+      content: '💡 ';
+      opacity: 0.7;
+    }
+    .quality-message {
+      background: rgba(34,211,238,0.05);
+      border-left: 3px solid var(--accent);
+      padding: 12px;
+      margin-bottom: 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .model-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 8px;
+    }
+    .model-badge.primary {
+      background: rgba(34, 211, 238, 0.2);
+      color: #22d3ee;
+      border: 1px solid #22d3ee;
+    }
+    .model-badge.fallback {
+      background: rgba(251, 191, 36, 0.2);
+      color: #fbbf24;
+      border: 1px solid #fbbf24;
+    }
+    .model-badge.fallback::before {
+      content: '⚠️ ';
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="tag">Read-only SQL</div>
+      <h1>Factory AI Natural Language Console</h1>
+    </div>
+    <div class="status" id="status">Ready</div>
+  </header>
+  <main>
+    <section class="card">
+      <label for="query">Ask about production, defects, downtime, or maintenance (use "count" for totals, "show/list" for details)</label>
+      <textarea id="query" placeholder="e.g., How many defects on line 3? OR Show maintenance on line 10"></textarea>
+      <div class="actions">
+        <button id="run">Run query</button>
+        <div class="hint">Your request is parsed by Groq, validated, converted to a read-only SQL, and executed against PostgreSQL.</div>
+      </div>
+    </section>
+    <section class="card">
+      <h3 style="margin-top:0;">Results</h3>
+      <div id="output">No query executed yet.</div>
+    </section>
+  </main>
+  <script>
+    const queryInput = document.getElementById('query');
+    const runBtn = document.getElementById('run');
+    const output = document.getElementById('output');
+    const statusEl = document.getElementById('status');
+    let currentChart = null;
+    let currentData = null;
+
+    function renderTable(results) {
+      if (!results || results.length === 0) {
+        return '<div class="empty">No results found</div>';
+      }
+      
+      const keys = Object.keys(results[0]);
+      let html = '<div class="view-toggle">';
+      html += '<button class="toggle-btn active" data-view="table">Table View</button>';
+      html += '<button class="toggle-btn" data-view="chart">Chart View</button>';
+      html += '</div>';
+      html += '<div class="result-count">' + results.length + ' row(s) returned</div>';
+      html += '<div class="table-container">';
+      html += '<table><thead><tr>';
+      
+      keys.forEach(key => {
+        html += '<th>' + key.replace(/_/g, ' ').toUpperCase() + '</th>';
+      });
+      html += '</tr></thead><tbody>';
+      
+      results.forEach(row => {
+        html += '<tr>';
+        keys.forEach(key => {
+          let value = row[key];
+          if (value === null || value === undefined) {
+            value = '<span style="color: var(--muted);">null</span>';
+          } else if (typeof value === 'number') {
+            value = Number.isInteger(value) ? value : value.toFixed(2);
+          }
+          html += '<td>' + value + '</td>';
+        });
+        html += '</tr>';
+      });
+      
+      html += '</tbody></table></div>';
+      html += '<div class="chart-container"><canvas id="resultChart"></canvas></div>';
+      return html;
+    }
+
+    function renderChart(results) {
+      if (!results || results.length === 0) return;
+      
+      const canvas = document.getElementById('resultChart');
+      if (!canvas) return;
+      
+      if (currentChart) {
+        currentChart.destroy();
+      }
+      
+      const keys = Object.keys(results[0]);
+      const labelKey = keys.find(k => k.includes('name') || k.includes('id') || k === keys[0]);
+      const valueKeys = keys.filter(k => typeof results[0][k] === 'number');
+      
+      if (valueKeys.length === 0) {
+        canvas.parentElement.innerHTML = '<div class="empty">No numeric data to visualize</div>';
+        return;
+      }
+      
+      const labels = results.map(r => r[labelKey] || 'N/A');
+      
+      const datasets = valueKeys.map((key, idx) => {
+        const colors = [
+          'rgba(34, 211, 238, 0.8)',
+          'rgba(168, 85, 247, 0.8)',
+          'rgba(251, 191, 36, 0.8)',
+          'rgba(239, 68, 68, 0.8)',
+          'rgba(34, 197, 94, 0.8)'
+        ];
+        return {
+          label: key.replace(/_/g, ' ').toUpperCase(),
+          data: results.map(r => r[key]),
+          backgroundColor: colors[idx % colors.length],
+          borderColor: colors[idx % colors.length].replace('0.8', '1'),
+          borderWidth: 2
+        };
+      });
+      
+      const ctx = canvas.getContext('2d');
+      currentChart = new Chart(ctx, {
+        type: results.length > 10 ? 'line' : 'bar',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: '#e5e7eb' }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#94a3b8' },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' }
+            },
+            x: {
+              ticks: { color: '#94a3b8' },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' }
+            }
+          }
+        }
+      });
+    }
+
+    function toggleView(view) {
+      const tableContainer = document.querySelector('.table-container');
+      const chartContainer = document.querySelector('.chart-container');
+      const buttons = document.querySelectorAll('.toggle-btn');
+      
+      buttons.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === view);
+      });
+      
+      if (view === 'chart') {
+        tableContainer.classList.add('hidden');
+        chartContainer.classList.add('active');
+        if (currentData) renderChart(currentData);
+      } else {
+        tableContainer.classList.remove('hidden');
+        chartContainer.classList.remove('active');
+      }
+    }
+
+    function renderInterpretation(interpretation, quality) {
+      let html = '<div class="interpretation">';
+      html += '<span class="interpretation-icon">🔍</span>';
+      html += '<div class="interpretation-text">' + interpretation + '</div>';
+      if (quality && quality.specificity) {
+        html += '<div class="quality-badge ' + quality.specificity + '">' + quality.specificity.replace('_', ' ') + '</div>';
+      }
+      html += '</div>';
+      
+      if (quality && quality.message) {
+        html += '<div class="quality-message">' + quality.message + '</div>';
+      }
+      
+      return html;
+    }
+
+    function renderSuggestions(suggestions) {
+      if (!suggestions || suggestions.length === 0) return '';
+      
+      let html = '<div class="suggestions">';
+      html += '<h4><span>💡</span> Smart Follow-ups</h4>';
+      
+      suggestions.forEach(suggestion => {
+        html += '<div class="suggestion-group">';
+        html += '<div class="suggestion-label">' + suggestion.message + '</div>';
+        html += '<div class="suggestion-chips">';
+        suggestion.examples.forEach((example, idx) => {
+          html += '<button class="suggestion-chip" data-suggestion="' + example + '">' + example + '</button>';
+        });
+        html += '</div></div>';
+      });
+      
+      html += '</div>';
+      return html;
+    }
+
+    function renderMetadata(intent, sql, params, modelUsed, primaryModel = 'llama-3.3-70b-versatile') {
+      let html = '<details class="metadata">';
+      html += '<summary>Technical Details (click to expand)</summary>';
+      
+      // Show model used with indicator
+      if (modelUsed) {
+        const isFallback = modelUsed !== primaryModel;
+        const badgeClass = isFallback ? 'fallback' : 'primary';
+        const modelLabel = isFallback ? 'Fallback Model' : 'Model';
+        html += '<div><strong>' + modelLabel + ':</strong> <span class="model-badge ' + badgeClass + '">' + modelUsed + '</span></div>';
+        if (isFallback) {
+          html += '<div style="color: #fbbf24; font-size: 12px; margin-top: 4px;">⚠️ Primary model unavailable, used backup model</div>';
+        }
+      }
+      
+      html += '<div><strong>Intent Type:</strong> ' + intent.intent + '</div>';
+      if (intent.line_number) html += '<div><strong>Line:</strong> ' + intent.line_number + '</div>';
+      if (intent.shift) html += '<div><strong>Shift:</strong> ' + intent.shift + '</div>';
+      if (intent.start_date) html += '<div><strong>From:</strong> ' + intent.start_date + '</div>';
+      if (intent.end_date) html += '<div><strong>To:</strong> ' + intent.end_date + '</div>';
+      html += '<div><strong>Generated SQL:</strong><pre>' + sql.trim() + '</pre></div>';
+      html += '<div><strong>Parameters:</strong> ' + JSON.stringify(params) + '</div>';
+      html += '</details>';
+      return html;
+    }
+
+    async function runQuery() {
+      const query = queryInput.value.trim();
+      if (!query) {
+        output.innerHTML = '<div class="empty">Please enter a question first.</div>';
+        return;
+      }
+      statusEl.textContent = 'Running...';
+      output.innerHTML = '<div class="empty">Working on it...</div>';
+      try {
+        const res = await fetch('/api/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Request failed');
+        
+        currentData = data.results;
+        let html = '';
+        
+        // Show interpretation (what the system understood)
+        if (data.interpretation) {
+          html += renderInterpretation(data.interpretation, data.quality);
+        }
+        
+        // Show smart suggestions
+        if (data.suggestions && data.suggestions.length > 0) {
+          html += renderSuggestions(data.suggestions);
+        }
+        
+        // Show technical details
+        html += renderMetadata(data.intent, data.sql, data.params, data.model_used);
+        
+        // Show results table/chart
+        html += renderTable(data.results);
+        output.innerHTML = html;
+        
+        // Add event listeners for toggle buttons
+        document.querySelectorAll('.toggle-btn').forEach(btn => {
+          btn.addEventListener('click', () => toggleView(btn.dataset.view));
+        });
+        
+        // Add event listeners for suggestion chips
+        document.querySelectorAll('.suggestion-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            queryInput.value = chip.dataset.suggestion;
+            queryInput.focus();
+            // Optionally auto-run: runQuery();
+          });
+        });
+        
+        statusEl.textContent = 'Success';
+      } catch (err) {
+        output.innerHTML = '<div class="empty" style="color: #ef4444;">Error: ' + err.message + '</div>';
+        statusEl.textContent = 'Error';
+      }
+    }
+
+    runBtn.addEventListener('click', runQuery);
+    queryInput.addEventListener('keydown', (e) => {
+      if (e.metaKey && e.key === 'Enter' || e.ctrlKey && e.key === 'Enter') {
+        runQuery();
+      }
+    });
+  </script>
+</body>
+</html>
