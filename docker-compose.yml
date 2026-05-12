@@ -1,0 +1,66 @@
+# Production-style stack: PostgreSQL + app (FastAPI + static files).
+#
+# 1. Copy .env.example to .env and set POSTGRES_PASSWORD, SESSION_SECRET, GROQ_API_KEY,
+#    SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD (needed on first run when AUTO_SEED=1).
+# 2. docker compose up -d --build
+# 3. Open http://SERVER_IP:8000 (put a reverse proxy + TLS in front for real traffic).
+#
+# First boot: AUTO_SEED runs bootstrap seed (schema + sample data if plants table is empty).
+# After you load real data, set AUTO_SEED=0 in .env and recreate the web container.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-factory}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-factory_analytics}
+    volumes:
+      - factory_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\"",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  web:
+    build: .
+    ports:
+      - "${APP_PUBLISH_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-factory}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-factory_analytics}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-factory_session}
+      SESSION_MAX_AGE_SECONDS: ${SESSION_MAX_AGE_SECONDS:-604800}
+      DEFAULT_REGISTRATION_ROLE: ${DEFAULT_REGISTRATION_ROLE:-analyst}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      AUTO_SEED: ${AUTO_SEED:-1}
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
+      PORT: "8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  factory_pgdata:

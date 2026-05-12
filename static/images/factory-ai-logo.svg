@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 56" role="img" aria-labelledby="factoryAiLogoTitle factoryAiLogoDesc">
+  <title id="factoryAiLogoTitle">Factory AI</title>
+  <desc id="factoryAiLogoDesc">Natural language analytics for manufacturing operations</desc>
+  <defs>
+    <linearGradient id="faBrandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#1d70b8"/>
+    </linearGradient>
+    <linearGradient id="faIconFill" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0f2847"/>
+      <stop offset="100%" stop-color="#134e6f"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .fa-wordmark { font-family: system-ui, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+    .fa-factory { fill: #0f2847; }
+    .fa-ai { fill: url(#faBrandGrad); }
+    @media (prefers-color-scheme: dark) {
+      .fa-factory { fill: #f1f5f9; }
+    }
+  </style>
+  <!-- Mark: industrial silhouette + trend -->
+  <g transform="translate(2,4)">
+    <rect width="48" height="48" rx="12" fill="url(#faIconFill)"/>
+    <path fill="#1e3a5f" d="M10 38V20h6v18h-6zm10 0V14h6v24h-6zm10 0V24h6v14h-6z"/>
+    <path fill="#38bdf8" opacity="0.35" d="M8 38h36v2H8z"/>
+    <polyline points="9,32 16,26 23,28 30,20 39,14" fill="none" stroke="url(#faBrandGrad)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="39" cy="14" r="3" fill="#2dd4bf"/>
+  </g>
+  <text class="fa-wordmark fa-factory" x="58" y="37">Factory</text>
+  <text class="fa-wordmark fa-ai" x="152" y="37">AI</text>
+</svg>

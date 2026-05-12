@@ -1,0 +1,10 @@
+{
+  "plants": 10,
+  "lines_per_plant": 10,
+  "machines_per_line": 3,
+  "shifts": ["A", "B", "C"],
+  "production_log_rows": 10000,
+  "downtime_rows": 2500,
+  "maintenance_rows": 2000,
+  "defect_probability": 0.35
+}

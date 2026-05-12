@@ -1,392 +1,424 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Factory AI Query Console</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --panel: #111827;
-      --accent: #22d3ee;
-      --accent-2: #a855f7;
-      --text: #e5e7eb;
-      --muted: #94a3b8;
-      --border: #1f2937;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: 'Manrope', 'Segoe UI', Tahoma, sans-serif;
-      background: radial-gradient(circle at 20% 20%, rgba(34,211,238,0.08), transparent 35%),
-                  radial-gradient(circle at 80% 0%, rgba(168,85,247,0.12), transparent 40%),
-                  var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-    }
-    header {
-      padding: 32px 24px 16px;
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    h1 {
-      margin: 0;
-      font-size: 26px;
-      letter-spacing: -0.02em;
-    }
-    .tag {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      color: #0b1021;
-      font-weight: 700;
-    }
-    main {
-      padding: 0 24px 32px;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-      max-width: 1100px;
-      margin: 0 auto;
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.35);
-    }
-    label { display: block; margin-bottom: 8px; color: var(--muted); font-weight: 600; }
-    textarea {
-      width: 100%;
-      background: #0b1220;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      font-size: 15px;
-      resize: vertical;
-      min-height: 120px;
-      outline: none;
-    }
-    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-    button {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #0b1021;
-      border: none;
-      border-radius: 12px;
-      padding: 12px 16px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.1s ease, box-shadow 0.2s ease;
-    }
-    button:active { transform: translateY(1px); }
-    button:hover { box-shadow: 0 8px 24px rgba(34,211,238,0.25); }
-    .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 12px; flex-wrap: wrap; }
-    .hint { color: var(--muted); font-size: 13px; }
-    pre {
-      background: #0b1220;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      overflow: auto;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-      font-size: 13px;
-      line-height: 1.5;
-    }
-    .status { font-size: 14px; color: var(--muted); }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 12px;
-      font-size: 14px;
-    }
-    th {
-      background: #0b1220;
-      padding: 12px;
-      text-align: left;
-      font-weight: 600;
-      border-bottom: 2px solid var(--accent);
-      color: var(--accent);
-    }
-    td {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-    }
-    tr:hover td {
-      background: #0b1220;
-    }
-    .metadata {
-      background: #0b1220;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 16px;
-      font-size: 13px;
-    }
-    .metadata summary {
-      cursor: pointer;
-      font-weight: 600;
-      color: var(--accent);
-      user-select: none;
-    }
-    .metadata summary:hover {
-      color: var(--accent-2);
-    }
-    .metadata pre {
-      margin: 8px 0 0;
-      padding: 8px;
-      font-size: 12px;
-    }
-    .empty {
-      text-align: center;
-      padding: 24px;
-      color: var(--muted);
-    }
-    .result-count {
-      color: var(--muted);
-      font-size: 13px;
-      margin-bottom: 8px;
-    }
-    .view-toggle {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-    .view-toggle button {
-      padding: 8px 16px;
-      font-size: 13px;
-      background: #0b1220;
-      color: var(--text);
-      border: 1px solid var(--border);
-      cursor: pointer;
-    }
-    .view-toggle button.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #0b1021;
-      border-color: var(--accent);
-    }
-    .chart-container {
-      position: relative;
-      height: 400px;
-      margin-top: 16px;
-      display: none;
-    }
-    .chart-container.active {
-      display: block;
-    }
-    .table-container {
-      display: block;
-    }
-    .table-container.hidden {
-      display: none;
-    }
-    .interpretation {
-      background: linear-gradient(135deg, rgba(34,211,238,0.15), rgba(168,85,247,0.15));
-      border: 1px solid var(--accent);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .interpretation-icon {
-      font-size: 24px;
-      flex-shrink: 0;
-    }
-    .interpretation-text {
-      flex: 1;
-      font-size: 15px;
-      font-weight: 600;
-      line-height: 1.5;
-    }
-    .quality-badge {
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      flex-shrink: 0;
-    }
-    .quality-badge.balanced {
-      background: rgba(34, 197, 94, 0.2);
-      color: #22c55e;
-      border: 1px solid #22c55e;
-    }
-    .quality-badge.too_vague {
-      background: rgba(251, 191, 36, 0.2);
-      color: #fbbf24;
-      border: 1px solid #fbbf24;
-    }
-    .quality-badge.too_specific {
-      background: rgba(239, 68, 68, 0.2);
-      color: #ef4444;
-      border: 1px solid #ef4444;
-    }
-    .suggestions {
-      background: #0b1220;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-    .suggestions h4 {
-      margin: 0 0 12px 0;
-      font-size: 14px;
-      color: var(--accent-2);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .suggestion-group {
-      margin-bottom: 16px;
-    }
-    .suggestion-group:last-child {
-      margin-bottom: 0;
-    }
-    .suggestion-label {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 8px;
-      font-weight: 600;
-    }
-    .suggestion-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .suggestion-chip {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .suggestion-chip:hover {
-      border-color: var(--accent);
-      background: rgba(34,211,238,0.1);
-      transform: translateY(-1px);
-    }
-    .suggestion-chip::before {
-      content: '💡 ';
-      opacity: 0.7;
-    }
-    .quality-message {
-      background: rgba(34,211,238,0.05);
-      border-left: 3px solid var(--accent);
-      padding: 12px;
-      margin-bottom: 16px;
-      border-radius: 6px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    .model-badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      margin-left: 8px;
-    }
-    .model-badge.primary {
-      background: rgba(34, 211, 238, 0.2);
-      color: #22d3ee;
-      border: 1px solid #22d3ee;
-    }
-    .model-badge.fallback {
-      background: rgba(251, 191, 36, 0.2);
-      color: #fbbf24;
-      border: 1px solid #fbbf24;
-    }
-    .model-badge.fallback::before {
-      content: '⚠️ ';
-    }
-  </style>
+  <title>Factory AI — Natural language analytics</title>
+  <meta name="theme-color" content="#0f2847" />
+  <link rel="icon" href="/images/factory-ai-logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/factory-ui.css" />
 </head>
-<body>
-  <header>
-    <div>
-      <div class="tag">Read-only SQL</div>
-      <h1>Factory AI Natural Language Console</h1>
-    </div>
-    <div class="status" id="status">Ready</div>
-  </header>
-  <main>
-    <section class="card">
-      <label for="query">Ask about production, defects, downtime, or maintenance (use "count" for totals, "show/list" for details)</label>
-      <textarea id="query" placeholder="e.g., How many defects on line 3? OR Show maintenance on line 10"></textarea>
-      <div class="actions">
-        <button id="run">Run query</button>
-        <div class="hint">Your request is parsed by Groq, validated, converted to a read-only SQL, and executed against PostgreSQL.</div>
+<body class="fx-body">
+  <a class="fx-skip-link" href="#main-content">Skip to main content</a>
+  <header class="fx-header" role="banner">
+    <div class="fx-container">
+      <nav class="fx-breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li><span aria-current="page">Analytics console</span></li>
+        </ol>
+      </nav>
+      <div class="fx-header__inner">
+        <div>
+          <a class="fx-logo" href="/">
+            <img src="/images/factory-ai-logo.svg" width="280" height="52" alt="Factory AI" decoding="async" />
+          </a>
+          <p class="fx-caption" style="margin:var(--fx-space-2) 0;">
+            <span class="fx-env-pill is-hidden" id="envPill" data-factory-env>Environment</span>
+            <span class="fx-tag fx-tag--brand">Read-only SQL · PostgreSQL</span>
+          </p>
+          <h1 class="fx-h1" style="margin-bottom:0;">Natural language analytics</h1>
+          <p class="fx-caption" style="margin:var(--fx-space-2) 0 0;max-width:50rem;">
+            Questions are interpreted by the configured LLM, validated, and executed as SELECT statements only.
+          </p>
+        </div>
+        <div>
+          <div id="userInfo" class="fx-user-summary" role="status" aria-live="polite"></div>
+          <nav class="fx-nav-actions fx-no-print" aria-label="Account and audit">
+            <button type="button" class="fx-button fx-button--secondary" data-factory-theme-toggle>Appearance</button>
+            <button type="button" class="fx-button fx-button--secondary" id="btnRefreshAudit">Refresh audit log</button>
+            <a href="/admin.html" id="lnkAdmin" class="fx-button fx-button--secondary is-hidden" style="text-decoration:none;display:inline-flex;">User admin</a>
+            <button type="button" class="fx-button fx-button--secondary" id="btnLogout">Sign out</button>
+          </nav>
+          <p class="fx-status" id="status" role="status" aria-live="polite" style="margin-top:var(--fx-space-2);">Ready</p>
+        </div>
       </div>
+    </div>
+  </header>
+  <div class="fx-app-shell">
+    <div class="fx-app-shell__inner fx-app-shell__inner--console">
+      <div class="fx-app-main">
+  <main id="main-content" class="fx-console" role="main" tabindex="-1">
+    <p id="printLead" class="fx-print-only" aria-hidden="true"></p>
+    <section class="fx-panel fx-panel--inset is-hidden" id="analystNote" aria-live="polite">
+      <h2 class="fx-h3">Analyst access</h2>
+      <p class="fx-hint" style="margin:0;">You can open <strong>Query audit</strong> below. Natural-language queries are only available to administrators and plant managers.</p>
     </section>
-    <section class="card">
-      <h3 style="margin-top:0;">Results</h3>
-      <div id="output">No query executed yet.</div>
+
+    <nav class="fx-console-nav fx-no-print" aria-label="Console sections">
+      <span class="fx-console-nav__label">Jump to</span>
+      <ol class="fx-console-nav__list">
+        <li data-nav-requires-query><a class="fx-console-nav__link" href="#section-saved">Saved queries</a></li>
+        <li><a class="fx-console-nav__link" href="#section-audit">Query audit</a></li>
+        <li><a class="fx-console-nav__link" href="#section-account">Change password</a></li>
+      </ol>
+    </nav>
+
+    <div class="fx-ask-split fx-no-print">
+      <div class="fx-ask-split__question">
+        <section class="fx-panel" id="queryCard">
+          <h2 class="fx-h2" style="margin-top:0;">Your question</h2>
+          <label class="fx-label" for="query">What do you want to know?</label>
+          <span class="fx-hint">Aggregates: “how many” / “total”. Detail: “show” / “list”.</span>
+          <p class="fx-caption" style="margin:var(--fx-space-2) 0;"><span class="fx-kbd">Ctrl</span>+<span class="fx-kbd">Enter</span> or <span class="fx-kbd">⌘</span>+<span class="fx-kbd">Enter</span> to run.</p>
+          <textarea id="query" class="fx-textarea" placeholder="Example: How many defects on line 3 last week?" rows="4"></textarea>
+          <div class="fx-button-group">
+            <button type="button" class="fx-button" id="run">Run query</button>
+          </div>
+        </section>
+      </div>
+      <div class="fx-ask-split__examples" id="quickStartPanel" data-nav-requires-query>
+        <section class="fx-panel fx-panel--inset" aria-labelledby="examplesHeading">
+          <h2 class="fx-h3" id="examplesHeading" style="margin-top:0;">Examples</h2>
+          <p class="fx-hint" style="margin-top:0;">Tap a chip to fill the question box.</p>
+          <div class="fx-button-group" style="margin-top:0;">
+            <button type="button" class="fx-button fx-button--secondary fx-quick-question" data-q="How many units were produced yesterday?">Units yesterday</button>
+            <button type="button" class="fx-button fx-button--secondary fx-quick-question" data-q="Show defect counts by type for the last 7 days">Defects by type</button>
+            <button type="button" class="fx-button fx-button--secondary fx-quick-question" data-q="List downtime events longer than 2 hours this month">Long downtime</button>
+            <button type="button" class="fx-button fx-button--secondary fx-quick-question" data-q="Total production by plant for last week">Production by plant</button>
+          </div>
+          <div id="recentPanel" class="is-hidden" style="margin-top:var(--fx-space-3);" aria-labelledby="recentHeading">
+            <h3 class="fx-h3" id="recentHeading">Recent</h3>
+            <div class="fx-button-group" id="recentChips" style="margin-top:0;"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="fx-panel" id="section-results">
+      <div class="fx-results-head">
+        <h2 class="fx-h2" style="margin-top:0;">Results</h2>
+        <div class="fx-toolbar is-hidden" id="resultToolbar" role="toolbar" aria-label="Result actions">
+          <span class="fx-toolbar__meta" id="resultMeta"></span>
+          <div class="fx-button-group" style="margin:0;">
+            <button type="button" class="fx-button fx-button--secondary" id="btnPrintResults">Print / Save PDF</button>
+            <button type="button" class="fx-button fx-button--secondary" id="btnExportPdf">Download PDF</button>
+            <button type="button" class="fx-button fx-button--secondary" id="btnExportCsv">CSV</button>
+            <button type="button" class="fx-button fx-button--secondary" id="btnClearResults">Clear</button>
+          </div>
+        </div>
+      </div>
+      <div id="output" role="region" aria-live="polite" aria-label="Query results">No query executed yet.</div>
+    </section>
+
+    <section class="fx-panel fx-no-print" id="section-saved" data-nav-requires-query>
+      <h2 class="fx-h2" style="margin-top:0;">Saved queries</h2>
+      <p class="fx-hint" style="margin-top:0;">One short name per saved question on your account.</p>
+      <label class="fx-label" for="savedName">Name</label>
+      <input id="savedName" class="fx-input" type="text" maxlength="120" placeholder="e.g. Weekly defect summary" autocomplete="off" />
+      <div class="fx-button-group">
+        <button type="button" class="fx-button" id="btnSaveQuery">Save current question</button>
+        <button type="button" class="fx-button fx-button--secondary" id="btnReloadSaved">Refresh list</button>
+      </div>
+      <p class="fx-inline-error" id="savedMsg" role="status" aria-live="polite"></p>
+      <ul id="savedList" class="fx-saved-list" style="list-style:none;margin:var(--fx-space-3) 0 0;padding:0;"></ul>
+    </section>
+
+    <section class="fx-panel fx-no-print" id="section-audit">
+      <h2 class="fx-h2" style="margin-top:0;">Query audit</h2>
+      <p class="fx-hint" style="margin-top:0;">Administrators and analysts see all entries; managers see queries that overlap their assigned plants. Use “Refresh audit log” in the header to load.</p>
+      <div id="auditOut" class="fx-caption" style="padding:var(--fx-space-2) 0;">No data loaded yet.</div>
+    </section>
+
+    <section class="fx-panel fx-no-print" id="section-account" aria-labelledby="acct-heading">
+      <h2 class="fx-h2" id="acct-heading" style="margin-top:0;">Change password</h2>
+      <label class="fx-label" for="cpw">Current password</label>
+      <input id="cpw" class="fx-input" type="password" autocomplete="current-password" />
+      <label class="fx-label" for="npw" style="margin-top:var(--fx-space-3);">New password</label>
+      <span class="fx-hint" id="npw-hint">At least 8 characters.</span>
+      <input id="npw" class="fx-input" type="password" autocomplete="new-password" minlength="8" aria-describedby="npw-hint" />
+      <div class="fx-button-group">
+        <button type="button" class="fx-button" id="btnChgPw">Update password</button>
+      </div>
+      <p class="fx-inline-error" id="pwErr" role="status" aria-live="polite"></p>
     </section>
   </main>
+      </div>
+    </div>
+  </div>
+  <footer class="fx-footer fx-no-print" role="contentinfo">
+    <div class="fx-container fx-footer__inner">
+      <p style="margin:0;">Replace this footer in <code class="fx-caption">static/index.html</code> with your company links and policies.</p>
+      <p style="margin:0;"><a class="fx-link" href="/health">Health check</a></p>
+    </div>
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="/js/factory-shell.js"></script>
   <script>
     const queryInput = document.getElementById('query');
     const runBtn = document.getElementById('run');
     const output = document.getElementById('output');
     const statusEl = document.getElementById('status');
+    const userInfo = document.getElementById('userInfo');
+    const analystNote = document.getElementById('analystNote');
+    const queryCard = document.getElementById('queryCard');
+    const lnkAdmin = document.getElementById('lnkAdmin');
+    const auditOut = document.getElementById('auditOut');
+    const resultToolbar = document.getElementById('resultToolbar');
+    const resultMeta = document.getElementById('resultMeta');
+    const quickStartPanel = document.getElementById('quickStartPanel');
+    const recentPanel = document.getElementById('recentPanel');
+    const recentChips = document.getElementById('recentChips');
+    const btnExportCsv = document.getElementById('btnExportCsv');
+    const btnClearResults = document.getElementById('btnClearResults');
+    const btnPrintResults = document.getElementById('btnPrintResults');
+    const btnExportPdf = document.getElementById('btnExportPdf');
+    const printLead = document.getElementById('printLead');
+    const savedQueriesPanel = document.getElementById('section-saved');
+    const savedNameInput = document.getElementById('savedName');
+    const savedMsg = document.getElementById('savedMsg');
+    const savedList = document.getElementById('savedList');
+    const btnSaveQuery = document.getElementById('btnSaveQuery');
+    const btnReloadSaved = document.getElementById('btnReloadSaved');
+    const RECENT_KEY = 'factory-recent-queries';
     let currentChart = null;
     let currentData = null;
 
+    function escapeHtml(s) {
+      const d = document.createElement('div');
+      d.textContent = s == null ? '' : String(s);
+      return d.innerHTML;
+    }
+
+    function cssVar(name, fallback) {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return v || fallback;
+    }
+
+    function loadingHtml() {
+      return '<div class="fx-loading" role="status" aria-live="polite" aria-busy="true">' +
+        '<p class="visually-hidden">Running query, please wait.</p>' +
+        '<div class="fx-loading__track" aria-hidden="true"><div class="fx-loading__bar"></div></div>' +
+        '<p class="fx-caption" style="margin:0;">Interpreting your question and running a safe read-only query…</p></div>';
+    }
+
+    function saveRecentQuery(text) {
+      const q = (text || '').trim();
+      if (!q) return;
+      try {
+        let list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+        if (!Array.isArray(list)) list = [];
+        list = [q, ...list.filter((x) => x !== q)].slice(0, 5);
+        localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+      } catch (e) { /* ignore */ }
+    }
+
+    function renderRecentChips() {
+      try {
+        const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+        if (!Array.isArray(list) || list.length === 0) {
+          recentPanel.classList.add('is-hidden');
+          recentChips.innerHTML = '';
+          return;
+        }
+        recentPanel.classList.remove('is-hidden');
+        recentChips.innerHTML = list.map((q) =>
+          '<button type="button" class="fx-button fx-button--secondary fx-recent-chip" data-q="' +
+          encodeURIComponent(q) + '">Reuse: ' + escapeHtml(q.length > 56 ? q.slice(0, 53) + '…' : q) + '</button>'
+        ).join('');
+        recentChips.querySelectorAll('.fx-recent-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            queryInput.value = decodeURIComponent(btn.getAttribute('data-q') || '');
+            queryInput.focus();
+          });
+        });
+      } catch (e) {
+        recentPanel.classList.add('is-hidden');
+      }
+    }
+
+    function setResultsToolbar(visible, metaText, exportEnabled) {
+      resultToolbar.classList.toggle('is-hidden', !visible);
+      resultMeta.textContent = metaText || '';
+      btnExportCsv.disabled = !exportEnabled;
+      btnExportPdf.disabled = !exportEnabled;
+      btnPrintResults.disabled = !visible;
+    }
+
+    function updatePrintSummary(questionText, rowCount) {
+      if (!printLead) return;
+      const q = (questionText || '').trim();
+      printLead.textContent = q
+        ? ('Question: ' + q + ' — Rows returned: ' + String(rowCount))
+        : ('Rows returned: ' + String(rowCount));
+    }
+
+    function exportCurrentCsv() {
+      if (!currentData || !currentData.length) return;
+      const keys = Object.keys(currentData[0]);
+      const esc = (v) => {
+        if (v == null) return '';
+        const s = String(v);
+        if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+        return s;
+      };
+      const lines = [keys.map(esc).join(',')];
+      currentData.forEach((row) => {
+        lines.push(keys.map((k) => esc(row[k])).join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'factory-ai-results.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function clearResultsView() {
+      if (currentChart) {
+        currentChart.destroy();
+        currentChart = null;
+      }
+      currentData = null;
+      if (printLead) printLead.textContent = '';
+      output.innerHTML = '<p class="fx-hint">No query executed yet.</p>';
+      setResultsToolbar(false, '', false);
+    }
+
+    async function loadSavedQueries() {
+      savedMsg.textContent = '';
+      savedMsg.className = 'fx-inline-error';
+      try {
+        const res = await fetch('/api/saved-queries', { credentials: 'same-origin' });
+        const data = await readJsonResponse(res);
+        if (!res.ok) throw new Error(data.detail || 'Could not load saved queries');
+        renderSavedList(data.items || []);
+      } catch (e) {
+        savedMsg.textContent = e.message || String(e);
+        savedList.innerHTML = '';
+      }
+    }
+
+    function renderSavedList(items) {
+      if (!items.length) {
+        savedList.innerHTML = '<li class="fx-caption">No saved queries yet.</li>';
+        return;
+      }
+      savedList.innerHTML = items.map((it) => {
+        const id = it.saved_id;
+        const name = escapeHtml(it.name || '');
+        const preview = escapeHtml((it.query_text || '').length > 90 ? (it.query_text || '').slice(0, 87) + '…' : (it.query_text || ''));
+        return '<li><div><strong>' + name + '</strong><br/><span class="fx-caption">' + preview + '</span></div>' +
+          '<div class="fx-button-group" style="margin:0;">' +
+          '<button type="button" class="fx-button fx-button--secondary" data-load-saved="' + id + '">Load</button>' +
+          '<button type="button" class="fx-button fx-button--secondary" data-del-saved="' + id + '">Delete</button>' +
+          '</div></li>';
+      }).join('');
+      savedList.querySelectorAll('[data-load-saved]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = parseInt(btn.getAttribute('data-load-saved'), 10);
+          const row = items.find((x) => x.saved_id === id);
+          if (row && row.query_text) {
+            queryInput.value = row.query_text;
+            queryInput.focus();
+            savedMsg.className = 'fx-inline-success';
+            savedMsg.textContent = 'Loaded into the question box.';
+          }
+        });
+      });
+      savedList.querySelectorAll('[data-del-saved]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = parseInt(btn.getAttribute('data-del-saved'), 10);
+          if (!id) return;
+          try {
+            const res = await fetch('/api/saved-queries/' + id, { method: 'DELETE', credentials: 'same-origin' });
+            if (res.status === 204) {
+              await loadSavedQueries();
+              savedMsg.className = 'fx-inline-success';
+              savedMsg.textContent = 'Removed.';
+              return;
+            }
+            const data = await readJsonResponse(res);
+            throw new Error(data.detail || 'Delete failed');
+          } catch (e) {
+            savedMsg.className = 'fx-inline-error';
+            savedMsg.textContent = e.message || String(e);
+          }
+        });
+      });
+    }
+
+    async function downloadResultsPdf() {
+      if (!currentData || !currentData.length) return;
+      const keys = Object.keys(currentData[0]);
+      const title = 'Factory AI — query results';
+      const subtitle = (queryInput.value || '').trim().slice(0, 400) || null;
+      try {
+        const res = await fetch('/api/export/pdf', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ title, subtitle, columns: keys, rows: currentData }),
+        });
+        if (!res.ok) {
+          let err = await readJsonResponse(res);
+          throw new Error(err.detail || 'PDF export failed');
+        }
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'factory-ai-report.pdf';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      } catch (e) {
+        statusEl.textContent = 'PDF export failed';
+        window.alert((e && e.message) ? e.message : String(e));
+      }
+    }
+
     function renderTable(results) {
       if (!results || results.length === 0) {
-        return '<div class="empty">No results found</div>';
+        return '<p class="fx-hint">No rows returned.</p>';
       }
-      
       const keys = Object.keys(results[0]);
-      let html = '<div class="view-toggle">';
-      html += '<button class="toggle-btn active" data-view="table">Table View</button>';
-      html += '<button class="toggle-btn" data-view="chart">Chart View</button>';
+      let html = '<div class="fx-toggle-row" role="group" aria-label="Result presentation">';
+      html += '<button type="button" class="fx-button fx-button--secondary fx-is-active" data-view="table">Table</button>';
+      if (typeof Chart !== 'undefined') {
+        html += '<button type="button" class="fx-button fx-button--secondary" data-view="chart">Chart</button>';
+      }
       html += '</div>';
-      html += '<div class="result-count">' + results.length + ' row(s) returned</div>';
-      html += '<div class="table-container">';
-      html += '<table><thead><tr>';
-      
+      html += '<p class="fx-caption">' + results.length + ' row(s) returned</p>';
+      html += '<div class="fx-table-wrap table-container">';
+      html += '<table class="fx-table"><caption class="visually-hidden">Query results</caption><thead><tr>';
       keys.forEach(key => {
-        html += '<th>' + key.replace(/_/g, ' ').toUpperCase() + '</th>';
+        html += '<th scope="col">' + escapeHtml(key.replace(/_/g, ' ')) + '</th>';
       });
       html += '</tr></thead><tbody>';
-      
       results.forEach(row => {
         html += '<tr>';
         keys.forEach(key => {
           let value = row[key];
+          let inner;
           if (value === null || value === undefined) {
-            value = '<span style="color: var(--muted);">null</span>';
+            inner = '<span class="fx-caption">null</span>';
           } else if (typeof value === 'number') {
-            value = Number.isInteger(value) ? value : value.toFixed(2);
+            inner = String(Number.isInteger(value) ? value : value.toFixed(2));
+          } else {
+            inner = escapeHtml(value);
           }
-          html += '<td>' + value + '</td>';
+          html += '<td>' + inner + '</td>';
         });
         html += '</tr>';
       });
-      
       html += '</tbody></table></div>';
-      html += '<div class="chart-container"><canvas id="resultChart"></canvas></div>';
+      html += '<div class="fx-chart-host chart-container" aria-hidden="true"><canvas id="resultChart"></canvas></div>';
       return html;
     }
 
     function renderChart(results) {
+      if (typeof Chart === 'undefined') return;
       if (!results || results.length === 0) return;
-      
+
       const canvas = document.getElementById('resultChart');
       if (!canvas) return;
       
@@ -399,29 +431,24 @@
       const valueKeys = keys.filter(k => typeof results[0][k] === 'number');
       
       if (valueKeys.length === 0) {
-        canvas.parentElement.innerHTML = '<div class="empty">No numeric data to visualize</div>';
+        canvas.parentElement.innerHTML = '<p class="fx-hint">No numeric columns to chart.</p>';
         return;
       }
-      
+      const tick = cssVar('--fx-text-secondary', '#505a5f');
+      const grid = cssVar('--fx-border', '#b1b4b6');
       const labels = results.map(r => r[labelKey] || 'N/A');
-      
+      const palette = ['#1d70b8', '#00703c', '#f47738', '#d4351c', '#5694ca'];
       const datasets = valueKeys.map((key, idx) => {
-        const colors = [
-          'rgba(34, 211, 238, 0.8)',
-          'rgba(168, 85, 247, 0.8)',
-          'rgba(251, 191, 36, 0.8)',
-          'rgba(239, 68, 68, 0.8)',
-          'rgba(34, 197, 94, 0.8)'
-        ];
+        const c = palette[idx % palette.length];
         return {
-          label: key.replace(/_/g, ' ').toUpperCase(),
+          label: key.replace(/_/g, ' '),
           data: results.map(r => r[key]),
-          backgroundColor: colors[idx % colors.length],
-          borderColor: colors[idx % colors.length].replace('0.8', '1'),
-          borderWidth: 2
+          backgroundColor: results.length > 10 ? 'transparent' : c + '99',
+          borderColor: c,
+          borderWidth: 2,
+          fill: false,
         };
       });
-      
       const ctx = canvas.getContext('2d');
       currentChart = new Chart(ctx, {
         type: results.length > 10 ? 'line' : 'bar',
@@ -430,161 +457,171 @@
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: {
-              labels: { color: '#e5e7eb' }
-            }
+            legend: { labels: { color: tick } },
           },
           scales: {
             y: {
               beginAtZero: true,
-              ticks: { color: '#94a3b8' },
-              grid: { color: 'rgba(148, 163, 184, 0.1)' }
+              ticks: { color: tick },
+              grid: { color: grid + '55' },
             },
             x: {
-              ticks: { color: '#94a3b8' },
-              grid: { color: 'rgba(148, 163, 184, 0.1)' }
-            }
-          }
-        }
+              ticks: { color: tick },
+              grid: { color: grid + '33' },
+            },
+          },
+        },
       });
     }
 
     function toggleView(view) {
       const tableContainer = document.querySelector('.table-container');
       const chartContainer = document.querySelector('.chart-container');
-      const buttons = document.querySelectorAll('.toggle-btn');
-      
+      const buttons = document.querySelectorAll('.fx-toggle-row .fx-button--secondary');
       buttons.forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.view === view);
+        btn.classList.toggle('fx-is-active', btn.dataset.view === view);
       });
-      
       if (view === 'chart') {
-        tableContainer.classList.add('hidden');
-        chartContainer.classList.add('active');
+        tableContainer.classList.add('is-hidden');
+        chartContainer.classList.add('fx-is-active');
+        chartContainer.setAttribute('aria-hidden', 'false');
         if (currentData) renderChart(currentData);
       } else {
-        tableContainer.classList.remove('hidden');
-        chartContainer.classList.remove('active');
+        tableContainer.classList.remove('is-hidden');
+        chartContainer.classList.remove('fx-is-active');
+        chartContainer.setAttribute('aria-hidden', 'true');
       }
     }
 
     function renderInterpretation(interpretation, quality) {
-      let html = '<div class="interpretation">';
-      html += '<span class="interpretation-icon">🔍</span>';
-      html += '<div class="interpretation-text">' + interpretation + '</div>';
+      let html = '<div class="fx-interpretation" role="status">';
+      html += '<p class="fx-hint" style="margin:0 0 var(--fx-space-2);font-weight:700;color:var(--fx-text);">Interpretation</p>';
+      html += '<p style="margin:0;">' + escapeHtml(interpretation) + '</p>';
       if (quality && quality.specificity) {
-        html += '<div class="quality-badge ' + quality.specificity + '">' + quality.specificity.replace('_', ' ') + '</div>';
+        html += '<p class="fx-caption" style="margin:var(--fx-space-2) 0 0;">Quality: ' + escapeHtml(quality.specificity.replace('_', ' ')) + '</p>';
       }
       html += '</div>';
-      
       if (quality && quality.message) {
-        html += '<div class="quality-message">' + quality.message + '</div>';
+        html += '<p class="fx-hint">' + escapeHtml(quality.message) + '</p>';
       }
-      
       return html;
     }
 
     function renderSuggestions(suggestions) {
       if (!suggestions || suggestions.length === 0) return '';
-      
-      let html = '<div class="suggestions">';
-      html += '<h4><span>💡</span> Smart Follow-ups</h4>';
-      
+      let html = '<div class="fx-followups" aria-label="Suggested follow-up questions">';
+      html += '<h3 class="fx-h3">Suggested follow-ups</h3>';
       suggestions.forEach(suggestion => {
-        html += '<div class="suggestion-group">';
-        html += '<div class="suggestion-label">' + suggestion.message + '</div>';
-        html += '<div class="suggestion-chips">';
-        suggestion.examples.forEach((example, idx) => {
-          html += '<button class="suggestion-chip" data-suggestion="' + example + '">' + example + '</button>';
+        html += '<p class="fx-hint" style="margin-bottom:var(--fx-space-2);">' + escapeHtml(suggestion.message) + '</p>';
+        html += '<div class="fx-button-group" style="margin-bottom:var(--fx-space-3);">';
+        suggestion.examples.forEach((example) => {
+          html += '<button type="button" class="fx-suggestion-chip" data-suggestion="' + encodeURIComponent(example) + '">' + escapeHtml(example) + '</button>';
         });
-        html += '</div></div>';
+        html += '</div>';
       });
-      
       html += '</div>';
       return html;
     }
 
     function renderMetadata(intent, sql, params, modelUsed, primaryModel = 'llama-3.3-70b-versatile') {
-      let html = '<details class="metadata">';
-      html += '<summary>Technical Details (click to expand)</summary>';
+      let html = '<details class="fx-panel fx-metadata">';
+      html += '<summary>Technical details</summary>';
       
       // Show model used with indicator
       if (modelUsed) {
         const isFallback = modelUsed !== primaryModel;
-        const badgeClass = isFallback ? 'fallback' : 'primary';
-        const modelLabel = isFallback ? 'Fallback Model' : 'Model';
-        html += '<div><strong>' + modelLabel + ':</strong> <span class="model-badge ' + badgeClass + '">' + modelUsed + '</span></div>';
+        const modelLabel = isFallback ? 'Model (fallback)' : 'Model';
+        html += '<p><strong>' + modelLabel + ':</strong> ' + escapeHtml(modelUsed) + '</p>';
         if (isFallback) {
-          html += '<div style="color: #fbbf24; font-size: 12px; margin-top: 4px;">⚠️ Primary model unavailable, used backup model</div>';
+          html += '<p class="fx-hint">Primary model was unavailable; a backup model was used.</p>';
         }
       }
       
-      html += '<div><strong>Intent Type:</strong> ' + intent.intent + '</div>';
-      if (intent.line_number) html += '<div><strong>Line:</strong> ' + intent.line_number + '</div>';
-      if (intent.shift) html += '<div><strong>Shift:</strong> ' + intent.shift + '</div>';
-      if (intent.start_date) html += '<div><strong>From:</strong> ' + intent.start_date + '</div>';
-      if (intent.end_date) html += '<div><strong>To:</strong> ' + intent.end_date + '</div>';
-      html += '<div><strong>Generated SQL:</strong><pre>' + sql.trim() + '</pre></div>';
-      html += '<div><strong>Parameters:</strong> ' + JSON.stringify(params) + '</div>';
+      html += '<p><strong>Intent</strong></p><p>' + escapeHtml(String(intent.intent)) + '</p>';
+      if (intent.line_number != null) html += '<p><strong>Line</strong> ' + escapeHtml(String(intent.line_number)) + '</p>';
+      if (intent.shift) html += '<p><strong>Shift</strong> ' + escapeHtml(String(intent.shift)) + '</p>';
+      if (intent.start_date) html += '<p><strong>From</strong> ' + escapeHtml(String(intent.start_date)) + '</p>';
+      if (intent.end_date) html += '<p><strong>To</strong> ' + escapeHtml(String(intent.end_date)) + '</p>';
+      html += '<p><strong>Generated SQL</strong></p><pre>' + escapeHtml(sql.trim()) + '</pre>';
+      html += '<p><strong>Parameters</strong></p><pre>' + escapeHtml(JSON.stringify(params, null, 2)) + '</pre>';
       html += '</details>';
       return html;
+    }
+
+    async function readJsonResponse(res) {
+      const text = await res.text();
+      if (!text) return {};
+      try {
+        return JSON.parse(text);
+      } catch (parseErr) {
+        if (!res.ok) {
+          throw new Error(
+            'The service returned an error (' + res.status + '). Please try again or contact your administrator.'
+          );
+        }
+        throw new Error('The server returned an unexpected response. Please refresh the page or try again.');
+      }
     }
 
     async function runQuery() {
       const query = queryInput.value.trim();
       if (!query) {
-        output.innerHTML = '<div class="empty">Please enter a question first.</div>';
+        output.innerHTML = '<p class="fx-hint" role="alert">Enter a question before running the query.</p>';
         return;
       }
-      statusEl.textContent = 'Running...';
-      output.innerHTML = '<div class="empty">Working on it...</div>';
+      statusEl.textContent = 'Running…';
+      setResultsToolbar(false, '', false);
+      output.innerHTML = loadingHtml();
       try {
         const res = await fetch('/api/query', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
           body: JSON.stringify({ query })
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || 'Request failed');
+        const data = await readJsonResponse(res);
+        if (!res.ok) {
+          let det = data.detail;
+          if (Array.isArray(det)) det = det.map((x) => x.msg || x).join(' ');
+          throw new Error(det || 'Request failed');
+        }
         
         currentData = data.results;
+        const n = Array.isArray(currentData) ? currentData.length : 0;
+        const canExport = n > 0;
+        setResultsToolbar(true, n === 1 ? '1 row returned' : n + ' rows returned', canExport);
+        saveRecentQuery(query);
+        renderRecentChips();
+
         let html = '';
-        
-        // Show interpretation (what the system understood)
+
         if (data.interpretation) {
           html += renderInterpretation(data.interpretation, data.quality);
         }
-        
-        // Show smart suggestions
+        html += renderMetadata(data.intent, data.sql, data.params, data.model_used);
+        html += renderTable(data.results);
         if (data.suggestions && data.suggestions.length > 0) {
           html += renderSuggestions(data.suggestions);
         }
-        
-        // Show technical details
-        html += renderMetadata(data.intent, data.sql, data.params, data.model_used);
-        
-        // Show results table/chart
-        html += renderTable(data.results);
         output.innerHTML = html;
-        
+        updatePrintSummary(query, n);
+
         // Add event listeners for toggle buttons
-        document.querySelectorAll('.toggle-btn').forEach(btn => {
+        document.querySelectorAll('.fx-toggle-row .fx-button--secondary').forEach(btn => {
           btn.addEventListener('click', () => toggleView(btn.dataset.view));
         });
-        
-        // Add event listeners for suggestion chips
-        document.querySelectorAll('.suggestion-chip').forEach(chip => {
+        document.querySelectorAll('.fx-suggestion-chip').forEach(chip => {
           chip.addEventListener('click', () => {
-            queryInput.value = chip.dataset.suggestion;
+            queryInput.value = decodeURIComponent(chip.dataset.suggestion || '');
             queryInput.focus();
-            // Optionally auto-run: runQuery();
           });
         });
         
         statusEl.textContent = 'Success';
       } catch (err) {
-        output.innerHTML = '<div class="empty" style="color: #ef4444;">Error: ' + err.message + '</div>';
+        output.innerHTML = '<div class="fx-error-summary" role="alert"><h3 class="fx-error-summary__title">Query failed</h3><p>' + escapeHtml(err.message) + '</p></div>';
         statusEl.textContent = 'Error';
+        setResultsToolbar(false, '', false);
       }
     }
 
@@ -594,6 +631,142 @@
         runQuery();
       }
     });
+
+    async function loadAudit() {
+      auditOut.innerHTML = '<p class="fx-caption">Loading…</p>';
+      try {
+        const res = await fetch('/api/audit/queries?limit=80', { credentials: 'same-origin' });
+        const data = await readJsonResponse(res);
+        if (!res.ok) throw new Error(data.detail || 'Failed');
+        const items = data.items || [];
+        if (!items.length) {
+          auditOut.innerHTML = '<p class="fx-hint">No audit entries yet.</p>';
+          return;
+        }
+        auditOut.innerHTML = items.map((it) => {
+          const scope = it.plant_scope && it.plant_scope.length ? ('plants ' + it.plant_scope.join(', ')) : 'all plants';
+          return '<div class="fx-audit-item"><strong>' + escapeHtml(it.created_at || '') + '</strong> — ' + escapeHtml(it.email) +
+            '<br/>' + escapeHtml(it.query_text) + '<br/><span class="fx-caption">Rows: ' + it.row_count + ' · scope: ' + escapeHtml(scope) + '</span></div>';
+        }).join('');
+      } catch (e) {
+        auditOut.innerHTML = '<div class="fx-error-summary" role="alert"><p>' + escapeHtml(e.message) + '</p></div>';
+      }
+    }
+
+    document.getElementById('btnRefreshAudit').addEventListener('click', () => {
+      const sec = document.getElementById('section-audit');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      loadAudit();
+    });
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+      window.location.href = '/login.html';
+    });
+    btnExportCsv.addEventListener('click', exportCurrentCsv);
+    btnClearResults.addEventListener('click', clearResultsView);
+    btnPrintResults.addEventListener('click', () => window.print());
+    btnExportPdf.addEventListener('click', downloadResultsPdf);
+
+    btnReloadSaved.addEventListener('click', loadSavedQueries);
+    btnSaveQuery.addEventListener('click', async () => {
+      savedMsg.textContent = '';
+      savedMsg.className = 'fx-inline-error';
+      const name = (savedNameInput.value || '').trim();
+      const query_text = (queryInput.value || '').trim();
+      if (!name) {
+        savedMsg.textContent = 'Enter a short name for this saved question.';
+        return;
+      }
+      if (!query_text) {
+        savedMsg.textContent = 'Enter a question in the box before saving.';
+        return;
+      }
+      try {
+        const res = await fetch('/api/saved-queries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ name, query_text }),
+        });
+        const data = await readJsonResponse(res);
+        if (!res.ok) throw new Error(data.detail || 'Save failed');
+        savedMsg.className = 'fx-inline-success';
+        savedMsg.textContent = 'Saved.';
+        savedNameInput.value = '';
+        await loadSavedQueries();
+      } catch (e) {
+        savedMsg.textContent = e.message || String(e);
+      }
+    });
+
+    document.querySelectorAll('.fx-quick-question').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const t = btn.getAttribute('data-q') || '';
+        queryInput.value = t;
+        queryInput.focus();
+      });
+    });
+
+    document.getElementById('btnChgPw').addEventListener('click', async () => {
+      const pwErr = document.getElementById('pwErr');
+      pwErr.textContent = '';
+      pwErr.className = 'fx-inline-error';
+      const current_password = document.getElementById('cpw').value;
+      const new_password = document.getElementById('npw').value;
+      try {
+        const res = await fetch('/api/auth/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ current_password, new_password }),
+        });
+        const data = await readJsonResponse(res);
+        if (!res.ok) throw new Error(data.detail || 'Failed');
+        pwErr.className = 'fx-inline-success';
+        pwErr.textContent = 'Password updated.';
+        document.getElementById('cpw').value = '';
+        document.getElementById('npw').value = '';
+      } catch (e) {
+        pwErr.className = 'fx-inline-error';
+        pwErr.textContent = e.message || String(e);
+      }
+    });
+
+    (async function boot() {
+      if (window.factoryShell && typeof window.factoryShell.init === 'function') {
+        window.factoryShell.init();
+      }
+      const r = await fetch('/api/auth/me', { credentials: 'same-origin' });
+      if (!r.ok) {
+        window.location.href = '/login.html';
+        return;
+      }
+      let me;
+      try {
+        me = await readJsonResponse(r);
+      } catch (e) {
+        window.location.href = '/login.html';
+        return;
+      }
+      const plants = (me.plant_ids && me.plant_ids.length) ? me.plant_ids.join(', ') : 'All plants (as permitted)';
+      userInfo.innerHTML =
+        '<span class="fx-user-summary__line"><strong>' + escapeHtml(me.email) + '</strong></span>' +
+        '<span class="fx-user-summary__meta">Role: ' + escapeHtml(me.role) + ' · Plants: ' + escapeHtml(String(plants)) + '</span>';
+      if (me.role === 'analyst') {
+        document.getElementById('main-content').classList.add('fx-console--analyst');
+        analystNote.classList.remove('is-hidden');
+        queryCard.classList.add('is-hidden');
+        quickStartPanel.classList.add('is-hidden');
+        savedQueriesPanel.classList.add('is-hidden');
+        document.querySelectorAll('[data-nav-requires-query]').forEach((el) => el.classList.add('is-hidden'));
+        runBtn.disabled = true;
+      } else {
+        renderRecentChips();
+        await loadSavedQueries();
+      }
+      if (me.role === 'admin') lnkAdmin.classList.remove('is-hidden');
+      await loadAudit();
+    })();
   </script>
 </body>
 </html>

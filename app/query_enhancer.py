@@ -54,8 +54,14 @@ def generate_interpretation(intent: Intent) -> str:
     return " ".join(parts)
 
 
-def generate_suggestions(intent: Intent, result_count: int) -> list[dict[str, Any]]:
-    """Generate smart follow-up suggestions based on query vagueness or results."""
+def generate_suggestions(
+    intent: Intent,
+    result_count: int,
+    *,
+    allowed_line_ids: list[int],
+    plant_scoped: bool,
+) -> list[dict[str, Any]]:
+    """Generate follow-up suggestions only using lines the user may query."""
     
     suggestions = []
     
@@ -80,7 +86,8 @@ def generate_suggestions(intent: Intent, result_count: int) -> list[dict[str, An
         }
     
     base_query = query_templates.get(category, category)
-    
+    verb = "How many" if is_aggregate else "Show"
+
     # Helper to build contextual query
     def build_query(refinement: str) -> str:
         parts = []
@@ -106,23 +113,19 @@ def generate_suggestions(intent: Intent, result_count: int) -> list[dict[str, An
         
         return " ".join(parts)
     
-    # Suggest line-specific queries if no line specified and results exist
-    if intent.line_number is None and result_count > 0:
-        verb = "How many" if is_aggregate else "Show"
-        suggestions.append({
-            "type": "refine",
-            "message": "Try filtering by line",
-            "examples": [
-                build_query("on line 1"),
-                build_query("on line 2"),
-                build_query("on line 3")
-            ]
-        })
+    # Suggest line-specific queries if no line specified and results exist (only lines in scope)
+    if intent.line_number is None and result_count > 0 and allowed_line_ids:
+        pick = allowed_line_ids[:3]
+        if pick:
+            suggestions.append({
+                "type": "refine",
+                "message": "Try filtering by line you can access",
+                "examples": [build_query(f"on line {lid}") for lid in pick],
+            })
     
     # Suggest date filtering if no dates and results are large
     if intent.start_date is None and intent.end_date is None:
         if result_count > 20:
-            verb = "How many" if is_aggregate else "Show"
             suggestions.append({
                 "type": "refine",
                 "message": "Narrow down by time period",
@@ -133,15 +136,34 @@ def generate_suggestions(intent: Intent, result_count: int) -> list[dict[str, An
                 ]
             })
         elif result_count == 0:
-            suggestions.append({
-                "type": "explore",
-                "message": "No results found. Try:",
-                "examples": [
-                    f"Show all {category}s",
-                    f"{verb} {base_query} for any period",
-                    f"List {category}s without filters"
-                ]
-            })
+            if plant_scoped and allowed_line_ids:
+                ex = [build_query(f"on line {lid}") for lid in allowed_line_ids[:3]]
+                ex.append(build_query("this week"))
+                suggestions.append({
+                    "type": "explore",
+                    "message": "No results found. Try:",
+                    "examples": ex[:3],
+                })
+            elif not plant_scoped:
+                suggestions.append({
+                    "type": "explore",
+                    "message": "No results found. Try:",
+                    "examples": [
+                        f"Show all {category}s",
+                        f"{verb} {base_query} for any period",
+                        f"List {category}s without filters",
+                    ],
+                })
+            else:
+                suggestions.append({
+                    "type": "explore",
+                    "message": "No results found. Try a different time range.",
+                    "examples": [
+                        build_query("this week"),
+                        build_query("this month"),
+                        build_query("today"),
+                    ],
+                })
     
     # Suggest aggregate vs detail toggle
     if "_list" in intent.intent and result_count > 10:
@@ -168,7 +190,6 @@ def generate_suggestions(intent: Intent, result_count: int) -> list[dict[str, An
     
     # Suggest shift filtering if not specified (only for defect/production which have shift data)
     if intent.shift is None and result_count > 0 and category in ["defect", "production"]:
-        verb = "How many" if is_aggregate else "Show"
         suggestions.append({
             "type": "refine",
             "message": "Filter by shift",
@@ -181,16 +202,26 @@ def generate_suggestions(intent: Intent, result_count: int) -> list[dict[str, An
     
     # Suggest exploration if results are empty but query was specific
     if result_count == 0 and (intent.line_number or intent.start_date):
-        verb = "How many" if is_aggregate else "Show"
-        suggestions.append({
-            "type": "explore",
-            "message": "No matches. Broaden your search:",
-            "examples": [
-                f"{verb} {base_query} on all lines",
-                f"{verb} {base_query} for any time",
-                f"{verb} {base_query} without filters"
-            ]
-        })
+        if plant_scoped and allowed_line_ids:
+            alts = [lid for lid in allowed_line_ids if intent.line_number is None or lid != intent.line_number][:3]
+            examples = [build_query(f"on line {lid}") for lid in alts]
+            if not examples:
+                examples = [build_query("this week"), build_query("this month")]
+            suggestions.append({
+                "type": "explore",
+                "message": "No matches. Try another line or time range in your plants:",
+                "examples": examples[:3],
+            })
+        else:
+            suggestions.append({
+                "type": "explore",
+                "message": "No matches. Broaden your search:",
+                "examples": [
+                    f"{verb} {base_query} on all lines",
+                    f"{verb} {base_query} for any time",
+                    f"{verb} {base_query} without filters",
+                ],
+            })
     
     # Suggest related queries
     if result_count > 0:

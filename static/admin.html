@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User administration — Factory AI</title>
+  <meta name="theme-color" content="#0f2847" />
+  <link rel="icon" href="/images/factory-ai-logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/factory-ui.css" />
+</head>
+<body class="fx-body">
+  <a class="fx-skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="fx-header" role="banner">
+    <div class="fx-container">
+      <nav class="fx-breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li><span aria-current="page">Administration</span></li>
+        </ol>
+      </nav>
+      <div class="fx-header__inner">
+        <div>
+          <p class="fx-caption" style="margin:0 0 var(--fx-space-2);">
+            <span class="fx-env-pill is-hidden" id="envPill" data-factory-env>Environment</span>
+            <span class="fx-tag fx-tag--brand">Administrator</span>
+          </p>
+          <a class="fx-logo" href="/">
+            <img src="/images/factory-ai-logo.svg" width="280" height="52" alt="Factory AI" decoding="async" />
+          </a>
+          <h1 class="fx-h1" style="margin-bottom:0;">Users and access</h1>
+          <p class="fx-lead" style="margin-bottom:0;">
+            Invite people without a password (they complete setup on the sign-in page), or change roles and plant access below.
+          </p>
+        </div>
+        <nav class="fx-nav-actions" aria-label="Admin navigation">
+          <button type="button" class="fx-button fx-button--secondary" data-factory-theme-toggle>Appearance</button>
+          <a class="fx-button fx-button--secondary" href="/">Analytics console</a>
+          <a class="fx-button fx-button--secondary" href="/login.html">Sign-in page</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="fx-container" role="main" tabindex="-1">
+    <div id="access-denied" class="fx-error-summary" role="alert" hidden>
+      <h2 class="fx-error-summary__title">Access denied</h2>
+      <p>You need an administrator account. <a class="fx-link" href="/">Return home</a>.</p>
+    </div>
+
+    <div id="admin-app" hidden>
+      <section class="fx-panel" aria-labelledby="invite-heading">
+        <h2 class="fx-h2" id="invite-heading">Invite a user</h2>
+        <p class="fx-hint">
+          Creates a row in the database without a password. They use the same email on the sign-in page under “Create account or set password”.
+        </p>
+        <label class="fx-label" for="invite-email">Email address</label>
+        <input class="fx-input" id="invite-email" type="email" autocomplete="off" />
+
+        <label class="fx-label" for="invite-role" style="margin-top:var(--fx-space-3);">Role</label>
+        <select class="fx-input fx-select" id="invite-role" aria-describedby="invite-role-hint">
+          <option value="manager">Manager — query data for selected plants only</option>
+          <option value="analyst">Analyst — view audit log; cannot run natural-language queries</option>
+        </select>
+        <span class="fx-hint" id="invite-role-hint">Managers must have at least one plant assigned.</span>
+
+        <fieldset class="fx-fieldset" style="margin-top:var(--fx-space-3);">
+          <legend class="fx-legend">Plants (required for managers)</legend>
+          <div class="fx-plant-checks" id="plants-invite"></div>
+        </fieldset>
+
+        <div class="fx-button-group">
+          <button type="button" class="fx-button" id="btn-invite">Send invitation</button>
+        </div>
+        <p class="fx-inline-error" id="invite-msg" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="fx-panel" aria-labelledby="users-heading">
+        <h2 class="fx-h2" id="users-heading">Existing accounts</h2>
+        <p class="fx-hint">Change role or plant access, then save that row. Users are stored in PostgreSQL (<code>app_users</code>, <code>user_plants</code>).</p>
+        <div class="fx-button-group" style="margin-bottom:var(--fx-space-3);">
+          <button type="button" class="fx-button fx-button--secondary" id="btn-refresh">Refresh list</button>
+        </div>
+        <div class="fx-table-wrap">
+          <table class="fx-user-table" id="user-table">
+            <caption class="visually-hidden">Directory of registered users</caption>
+            <thead>
+              <tr>
+                <th scope="col">Email</th>
+                <th scope="col">Role</th>
+                <th scope="col">Plants</th>
+                <th scope="col">Password set</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="user-tbody"></tbody>
+          </table>
+        </div>
+        <p class="fx-inline-error" id="table-msg" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="fx-footer" role="contentinfo">
+    <div class="fx-container fx-footer__inner">
+      <p style="margin:0;">Factory AI user administration — align this footer with your IT / security policies.</p>
+      <p style="margin:0;"><a class="fx-link" href="/health">Health check</a></p>
+    </div>
+  </footer>
+
+  <script src="/js/factory-shell.js"></script>
+  <script>
+    (function () {
+      if (window.factoryShell && typeof window.factoryShell.init === 'function') {
+        window.factoryShell.init();
+      }
+      var plants = [];
+
+      function escapeHtml(s) {
+        var d = document.createElement('div');
+        d.textContent = s;
+        return d.innerHTML;
+      }
+
+      async function readJsonResponse(res) {
+        var text = await res.text();
+        if (!text) return {};
+        try {
+          return JSON.parse(text);
+        } catch (parseErr) {
+          if (!res.ok) {
+            throw new Error(
+              'The service returned an error (' + res.status + '). Please try again or contact your administrator.'
+            );
+          }
+          throw new Error('The server returned an unexpected response. Please refresh the page or try again.');
+        }
+      }
+
+      function plantCheckboxesHtml(prefix, selectedIds) {
+        selectedIds = selectedIds || [];
+        return plants.map(function (p) {
+          var id = prefix + '-p-' + p.plant_id;
+          var checked = selectedIds.indexOf(p.plant_id) >= 0 ? ' checked' : '';
+          return '<label for="' + id + '"><input type="checkbox" id="' + id + '" value="' + p.plant_id + '"' + checked + ' /> ' +
+            escapeHtml(p.plant_code) + ' — ' + escapeHtml(p.plant_name) + '</label>';
+        }).join('');
+      }
+
+      async function requireAdmin() {
+        var r = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (!r.ok) {
+          window.location.href = '/login.html';
+          return null;
+        }
+        var me;
+        try {
+          me = await readJsonResponse(r);
+        } catch (e) {
+          window.location.href = '/login.html';
+          return null;
+        }
+        if (me.role !== 'admin') {
+          document.getElementById('access-denied').hidden = false;
+          return null;
+        }
+        return me;
+      }
+
+      async function loadPlants() {
+        var r = await fetch('/api/admin/plants', { credentials: 'same-origin' });
+        var d = await readJsonResponse(r);
+        plants = d.plants || [];
+        document.getElementById('plants-invite').innerHTML = plantCheckboxesHtml('inv', []);
+      }
+
+      function renderUserRow(u) {
+        var tr = document.createElement('tr');
+        tr.dataset.userId = String(u.user_id);
+        var sel = '<select class="fx-select row-role" aria-label="Role for ' + escapeHtml(u.email) + '">' +
+          '<option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Admin</option>' +
+          '<option value="manager"' + (u.role === 'manager' ? ' selected' : '') + '>Manager</option>' +
+          '<option value="analyst"' + (u.role === 'analyst' ? ' selected' : '') + '>Analyst</option>' +
+          '</select>';
+        var checks = '<div class="fx-plant-checks row-plants">' +
+          plants.map(function (p) {
+            var on = (u.plant_ids || []).indexOf(p.plant_id) >= 0;
+            return '<label><input type="checkbox" value="' + p.plant_id + '"' + (on ? ' checked' : '') + ' /> ' +
+              escapeHtml(p.plant_code) + '</label>';
+          }).join('') + '</div>';
+        tr.innerHTML =
+          '<td>' + escapeHtml(u.email) + '</td>' +
+          '<td>' + sel + '</td>' +
+          '<td>' + checks + '</td>' +
+          '<td>' + (u.has_password ? 'Yes' : 'No') + '</td>' +
+          '<td><button type="button" class="fx-button row-save">Save changes</button></td>';
+        return tr;
+      }
+
+      async function refreshUsers() {
+        var tbody = document.getElementById('user-tbody');
+        var msg = document.getElementById('table-msg');
+        msg.textContent = '';
+        msg.className = 'fx-caption';
+        var r = await fetch('/api/admin/users', { credentials: 'same-origin' });
+        var d = await readJsonResponse(r);
+        tbody.innerHTML = '';
+        (d.users || []).forEach(function (u) {
+          tbody.appendChild(renderUserRow(u));
+        });
+      }
+
+      document.getElementById('btn-invite').addEventListener('click', async function () {
+        var msg = document.getElementById('invite-msg');
+        msg.textContent = '';
+        msg.className = 'fx-inline-error';
+        var email = document.getElementById('invite-email').value.trim();
+        var role = document.getElementById('invite-role').value;
+        var plant_ids = Array.from(document.querySelectorAll('#plants-invite input:checked')).map(function (x) {
+          return parseInt(x.value, 10);
+        });
+        try {
+          var res = await fetch('/api/admin/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ email: email, role: role, plant_ids: plant_ids }),
+          });
+          var data = await res.json().catch(function () { return {}; });
+          if (!res.ok) throw new Error(data.detail || res.statusText);
+          msg.className = 'fx-inline-success';
+          msg.textContent = data.message || 'User invited.';
+          document.getElementById('invite-email').value = '';
+          await refreshUsers();
+        } catch (e) {
+          msg.textContent = e.message || String(e);
+        }
+      });
+
+      document.getElementById('btn-refresh').addEventListener('click', refreshUsers);
+
+      document.getElementById('user-tbody').addEventListener('click', async function (ev) {
+        if (!ev.target.classList.contains('row-save')) return;
+        var tr = ev.target.closest('tr');
+        var userId = parseInt(tr.dataset.userId, 10);
+        var role = tr.querySelector('.row-role').value;
+        var plant_ids = Array.from(tr.querySelectorAll('.row-plants input:checked')).map(function (x) {
+          return parseInt(x.value, 10);
+        });
+        var msg = document.getElementById('table-msg');
+        msg.textContent = '';
+        msg.className = 'fx-inline-error';
+        try {
+          var res = await fetch('/api/admin/users/' + userId, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ role: role, plant_ids: plant_ids }),
+          });
+          var data = await readJsonResponse(res);
+          if (!res.ok) throw new Error(data.detail || res.statusText);
+          msg.className = 'fx-inline-success';
+          msg.textContent = 'Saved user ' + userId + '.';
+          await refreshUsers();
+        } catch (e) {
+          msg.textContent = e.message || String(e);
+        }
+      });
+
+      (async function init() {
+        var me = await requireAdmin();
+        if (!me) return;
+        document.getElementById('admin-app').hidden = false;
+        try {
+          await loadPlants();
+          await refreshUsers();
+        } catch (e) {
+          document.getElementById('table-msg').textContent = e.message || String(e);
+          document.getElementById('table-msg').className = 'fx-inline-error';
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>

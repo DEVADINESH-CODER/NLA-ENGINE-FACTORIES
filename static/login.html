@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign in — Factory AI analytics</title>
+  <meta name="theme-color" content="#0f2847" />
+  <link rel="icon" href="/images/factory-ai-logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/factory-ui.css" />
+</head>
+<body class="fx-body">
+  <a class="fx-skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="fx-header" role="banner">
+    <div class="fx-container fx-container--narrow">
+      <nav class="fx-breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li><span aria-current="page">Sign in</span></li>
+        </ol>
+      </nav>
+      <nav class="fx-nav-actions" style="justify-content:flex-start;margin-bottom:var(--fx-space-3);" aria-label="Display">
+        <span class="fx-env-pill is-hidden" id="envPill" data-factory-env>Environment</span>
+        <button type="button" class="fx-button fx-button--secondary" data-factory-theme-toggle>Appearance</button>
+      </nav>
+      <a class="fx-logo" href="/">
+        <img src="/images/factory-ai-logo.svg" width="260" height="52" alt="Factory AI" decoding="async" />
+      </a>
+      <span class="fx-tag fx-tag--brand">Secure access</span>
+      <h1 class="fx-h1">Sign in to your account</h1>
+      <p class="fx-lead">
+        Use your work email, or create an account / set your password if an administrator has invited you.
+      </p>
+    </div>
+  </header>
+
+  <main id="main-content" class="fx-container fx-container--narrow" role="main" tabindex="-1">
+    <div
+      id="error-summary"
+      class="fx-error-summary"
+      role="alert"
+      aria-labelledby="error-summary-title"
+      tabindex="-1"
+      hidden
+    >
+      <h2 class="fx-error-summary__title" id="error-summary-title">There is a problem</h2>
+      <p id="error-summary-text"></p>
+    </div>
+
+    <div class="fx-panel">
+      <form id="form" novalidate>
+        <fieldset class="fx-fieldset">
+          <legend class="fx-legend">How do you want to continue?</legend>
+          <div class="fx-radios" role="radiogroup" aria-label="Account action">
+            <label>
+              <input type="radio" name="flow" value="login" checked />
+              Sign in with email and password
+            </label>
+            <label>
+              <input type="radio" name="flow" value="register" />
+              Create account or set password (first-time setup)
+            </label>
+          </div>
+        </fieldset>
+
+        <div>
+          <label class="fx-label" for="email">Email address</label>
+          <input
+            class="fx-input"
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="username"
+            required
+            aria-required="true"
+            spellcheck="false"
+          />
+        </div>
+
+        <div style="margin-top: var(--fx-space-3);">
+          <label class="fx-label" for="password">Password</label>
+          <span class="fx-hint" id="password-hint">At least 8 characters.</span>
+          <input
+            class="fx-input"
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            minlength="8"
+            required
+            aria-required="true"
+            aria-describedby="password-hint"
+          />
+        </div>
+
+        <div class="fx-button-group">
+          <button type="submit" class="fx-button" id="submitBtn">Continue</button>
+        </div>
+      </form>
+    </div>
+
+    <p class="fx-caption" style="margin-top: var(--fx-space-4);">
+      <a class="fx-link" href="/">Back to analytics console</a>
+    </p>
+  </main>
+
+  <footer class="fx-footer" role="contentinfo">
+    <div class="fx-container fx-container--narrow fx-footer__inner">
+      <p style="margin:0;">Factory AI — secure sign-in. Customise this footer for your organisation.</p>
+      <p style="margin:0;"><a class="fx-link" href="/health">Health check</a></p>
+    </div>
+  </footer>
+
+  <script src="/js/factory-shell.js"></script>
+  <script>
+    (function () {
+      if (window.factoryShell && typeof window.factoryShell.init === 'function') {
+        window.factoryShell.init();
+      }
+      const form = document.getElementById('form');
+      const errBox = document.getElementById('error-summary');
+      const errText = document.getElementById('error-summary-text');
+      const submitBtn = document.getElementById('submitBtn');
+
+      function showError(msg) {
+        errText.textContent = msg;
+        errBox.hidden = false;
+        errBox.focus();
+      }
+
+      function clearError() {
+        errBox.hidden = true;
+        errText.textContent = '';
+      }
+
+      async function readJsonResponse(res) {
+        const text = await res.text();
+        if (!text) return {};
+        try {
+          return JSON.parse(text);
+        } catch (parseErr) {
+          if (!res.ok) {
+            throw new Error(
+              'The service returned an error (' + res.status + '). Please try again or contact your administrator.'
+            );
+          }
+          throw new Error('The server returned an unexpected response. Please try again.');
+        }
+      }
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        clearError();
+        const flow = form.querySelector('input[name="flow"]:checked').value;
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        if (!email || !password) {
+          showError('Enter both email and password.');
+          return;
+        }
+        if (password.length < 8) {
+          showError('Password must be at least 8 characters.');
+          return;
+        }
+        submitBtn.disabled = true;
+        const path = flow === 'login' ? '/api/auth/login' : '/api/auth/register';
+        try {
+          const res = await fetch(path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ email, password }),
+          });
+          const data = await readJsonResponse(res);
+          if (!res.ok) {
+            var detail = data.detail;
+            if (Array.isArray(detail)) {
+              detail = detail.map(function (d) { return d.msg || d; }).join(' ');
+            }
+            throw new Error(detail || res.statusText || 'Request failed');
+          }
+          window.location.href = '/';
+        } catch (x) {
+          showError(x.message || String(x));
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      fetch('/api/auth/me', { credentials: 'same-origin' }).then(function (r) {
+        if (r.ok) window.location.href = '/';
+      });
+    })();
+  </script>
+</body>
+</html>
